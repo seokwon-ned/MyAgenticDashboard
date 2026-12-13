@@ -114,7 +114,11 @@ button, input { font: inherit; color: inherit; }
 .prompt { color: var(--accent); font-weight: 700; }
 .cmd input { flex: 1; background: transparent; border: 0; outline: none; font-size: 13px; }
 
-@media (max-width: 1000px) {
+/* keep center viz + side boards down to tablet width; stack only on phones */
+@media (max-width: 1000px) and (min-width: 701px) {
+  .app { grid-template-columns: 220px minmax(0, 1fr) 220px; }
+}
+@media (max-width: 700px) {
   .app { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: 'top' 'graph' 'left' 'right' 'cmd'; }
   .graph-panel { height: 70vh; }
 }
@@ -228,8 +232,8 @@ kbd { border: 1px solid var(--line); padding: 0 5px; color: var(--muted); font-s
 .deck-tile.on .deck-state { color: var(--pc); font-weight: 700; }
 .deck-state .dot { width: 6px; height: 6px; }
 .deck-key { position: absolute; top: 4px; right: 5px; font-size: 9px; padding: 0 3px; opacity: .6; }
-.orb { flex: none; }
-.orb .orbit { opacity: 0; transform-origin: 22px 22px; }
+.core-orb { flex: none; }
+.core-orb .orbit { opacity: 0; transform-origin: 22px 22px; }
 .orb.spin .orbit { opacity: 1; animation: orbit 3s linear infinite; }
 @keyframes orbit { to { transform: rotate(360deg); } }
 
@@ -379,3 +383,54 @@ kbd { border: 1px solid var(--line); padding: 0 5px; color: var(--muted); font-s
 .brain-logo { flex: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent)); }
 .brain-logo.pulse .brain-node { animation: neuron 2.4s ease-in-out infinite; }
 @keyframes neuron { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* ── Core orb (JARVIS-style particle sphere) ── */
+.core-orb { position: absolute; inset: 0; container-type: size; background: radial-gradient(ellipse at 50% 45%, #0d1a33 0%, #050912 75%); overflow: hidden; font-family: ui-monospace, Menlo, monospace; }
+.core-orb canvas { position: absolute; inset: 0; display: block; }
+.core-orb-status { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .2em; color: #7f9ad0; }
+.core-orb-status span { margin-left: 18px; color: #9fb4dc; }
+.core-orb-foot { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.core-orb-title { font-size: clamp(18px, 7cqw, 56px); letter-spacing: .25em; white-space: nowrap; color: #eef3ff; font-weight: 300; text-shadow: 0 0 24px #6f9cff66; }
+.core-orb-sub { font-size: 11px; color: #8796b4; letter-spacing: .05em; }
+.core-orb-sub a { color: #b8c6e6; text-decoration: underline; cursor: pointer; pointer-events: auto; }
+.core-orb-states { display: flex; gap: 2px; padding: 3px; border: 1px solid #1d2a45; border-radius: 6px; background: #0a1222cc; pointer-events: auto; }
+.core-orb-states button { background: none; border: 0; color: #8796b4; font: inherit; font-size: 11px; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+.core-orb-states button.on { background: #1b2742; color: #eef3ff; }
+
+/* ── Skill backbone ── */
+.sk-domains { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.sk-domains button { background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 10px; padding: 2px 7px; cursor: pointer; border-radius: 10px; }
+.sk-domains button.on { border-color: var(--accent); color: var(--text); }
+.sk-list { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; }
+.sk-card { border: 1px solid var(--line); border-left-width: 3px; background: var(--field); padding: 6px 8px; font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
+.sk-card.st-task { border-left-color: var(--muted); }
+.sk-card.st-skill { border-left-color: var(--ok); }
+.sk-card.st-automation { border-left-color: var(--warn); }
+.sk-head { display: flex; justify-content: space-between; align-items: center; }
+.sk-name { background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.sk-name:hover { color: var(--accent); }
+.sk-stage { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px; }
+.sk-stage.st-task { color: var(--muted); } .sk-stage.st-skill { color: var(--ok); } .sk-stage.st-automation { color: var(--warn); }
+.sk-flow { font-size: 10px; }
+.sk-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; }
+.sk-promote { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10px; }
+.sk-streak { display: flex; gap: 2px; }
+.sk-streak i { width: 10px; height: 4px; background: var(--track); }
+.sk-streak i.on { background: var(--ok); }
+.sk-up { background: var(--accent); color: var(--on-accent); border: 0; font: inherit; font-size: 10px; padding: 2px 6px; cursor: pointer; }
+.sk-keep { color: var(--warn); }
+.sk-fail { color: var(--bad); font-size: 10px; }
+.sk-legend { font-size: 10px; margin-top: 4px; }
+.bad { color: var(--bad); }
+
+/* Engine deck: stay tidy in narrow side boards */
+.deck-meta { overflow: hidden; }
+.deck-meta b, .deck-meta .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-tile { min-width: 0; overflow: hidden; }
+.deck-tile > svg { flex: none; }
+.widget-badge { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1000px) {
+  .deck-tile { padding: 6px 4px; gap: 5px; }
+  .deck-tile > svg { width: 34px; height: 34px; }
+  .deck-key { display: none; }
+}

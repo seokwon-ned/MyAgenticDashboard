@@ -1,3 +1,4 @@
+import { getSkills } from './skills';
 export type Category = 'core' | 'projects' | 'agents' | 'skills' | 'memory' | 'people' | 'routines' | 'tools';
 
 export interface GNode {
@@ -37,9 +38,15 @@ let seed = 7;
 const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 
 export function buildGraph() {
+  seed = 7;
+  const skills = getSkills();
+  const hubs = HUBS.map((h) =>
+    h.cat === 'skills' ? { ...h, children: skills.map((s) => s.id), leaves: 1 }
+    : h.cat === 'routines' ? { ...h, children: skills.filter((s) => s.stage === 'automation').map((s) => s.id), leaves: 1 }
+    : h);
   const nodes: GNode[] = [{ id: 'core', label: 'SecondBrain', category: 'core', hub: true }];
   const links: GLink[] = [];
-  for (const h of HUBS) {
+  for (const h of hubs) {
     const hubId = `hub:${h.cat}`;
     nodes.push({ id: hubId, label: h.label, category: h.cat, parent: 'core', hub: true });
     links.push({ source: 'core', target: hubId });
@@ -59,10 +66,16 @@ export function buildGraph() {
   const cross: [string, string][] = [
     ['agents:Mail Triage', 'tools:Gmail'], ['agents:Scheduler', 'tools:Calendar'],
     ['agents:Coder', 'tools:GitHub'], ['projects:MyAgenticDashboard', 'agents:Coder'],
-    ['projects:Side Startup', 'people:Clients'], ['routines:morning-brief', 'skills:daily-brief'],
+    ['projects:Side Startup', 'people:Clients'],
     ['memory:Decisions', 'projects:MyAgenticDashboard'],
   ];
-  cross.forEach(([s, t]) => links.push({ source: s, target: t }));
+  // skill backbone: skill → connector tools, automation routine → its skill
+  const ids = new Set(nodes.map((n) => n.id));
+  skills.forEach((sk) => {
+    sk.connectors.forEach((c) => ids.has(`tools:${c}`) && cross.push([`skills:${sk.id}`, `tools:${c}`]));
+    if (sk.stage === 'automation') cross.push([`routines:${sk.id}`, `skills:${sk.id}`]);
+  });
+  cross.forEach(([s, t]) => ids.has(s) && ids.has(t) && links.push({ source: s, target: t }));
   return { nodes, links };
 }
 
@@ -78,20 +91,6 @@ export const SCHEDULE = [
   { time: '09:30', title: '스탠드업' },
   { time: '13:00', title: '점심 · 클라이언트 미팅' },
   { time: '16:00', title: '대시보드 M1 리뷰' },
-];
-
-export const APPROVALS = [
-  { agent: 'Mail Triage', action: '답장 초안 발송 → 김팀장' },
-  { agent: 'Scheduler', action: '금요일 15:00 일정 추가' },
-];
-
-export const SKILLS = ['daily-brief', 'summarize', 'draft-email', 'web-research', 'code-review', 'new-note'];
-
-export const ROUTINES = [
-  { name: 'morning-brief', when: '매일 08:00', ok: true },
-  { name: 'inbox-zero', when: '매일 18:00', ok: true },
-  { name: 'weekly-review', when: '금 17:00', ok: true },
-  { name: 'backup', when: '매일 02:00', ok: false },
 ];
 
 export const CONNECTORS = [

@@ -3,13 +3,14 @@ import ForceGraph2D from 'react-force-graph-2d';
 import ForceGraph3D from 'react-force-graph-3d';
 import { buildGraph, CATEGORY_META, Category, GNode } from '../data/mock';
 import { catColor, graphPalette, Theme } from '../themes';
+import CoreOrb from './CoreOrb';
 import { BRAIN_FOLDS, BRAIN_LINKS, BRAIN_NODES, BRAIN_OUTLINE } from './brainPaths';
 
 const P_OUT = BRAIN_OUTLINE.map((d) => new Path2D(d));
 const P_FOLD = BRAIN_FOLDS.map((d) => new Path2D(d));
 const P_LINK = BRAIN_LINKS.map((d) => new Path2D(d));
 
-type Mode = '2D' | '3D';
+type Mode = 'ORB' | '2D' | '3D';
 
 export default function GraphView({ theme }: { theme: Theme }) {
   const P = graphPalette(theme);
@@ -18,7 +19,7 @@ export default function GraphView({ theme }: { theme: Theme }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<any>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
-  const [mode, setMode] = useState<Mode>('2D');
+  const [mode, setMode] = useState<Mode>('ORB');
   const [hidden, setHidden] = useState<Set<Category>>(new Set());
   // nodes whose children are collapsed (Obsidian-like expand/collapse)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -93,7 +94,7 @@ export default function GraphView({ theme }: { theme: Theme }) {
     <section className="graph-panel">
       <div className="graph-toolbar">
         <div className="seg">
-          {(['2D', '3D'] as Mode[]).map((m) => (
+          {(['ORB', '2D', '3D'] as Mode[]).map((m) => (
             <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m}</button>
           ))}
         </div>
@@ -111,7 +112,9 @@ export default function GraphView({ theme }: { theme: Theme }) {
         ))}
       </div>
       <div className="graph-canvas" ref={wrapRef}>
-        {mode === '2D' ? (
+        {mode === 'ORB' ? (
+          <CoreOrb nodes={data.nodes} links={data.links} colorOf={col} onPick={setSelected} query={query} />
+        ) : mode === '2D' ? (
           <ForceGraph2D
             width={size.w} height={size.h} graphData={data} backgroundColor="rgba(0,0,0,0)"
             ref={fgRef} onEngineStop={() => fgRef.current?.zoomToFit(400, 40)}
@@ -233,7 +236,7 @@ export default function GraphView({ theme }: { theme: Theme }) {
             {childCount.get(selected.id) ? <div className="muted">클릭하면 자식 노드 {collapsed.has(selected.id) ? '펼침' : '접힘'}</div> : null}
           </div>
         )}
-        <div className="graph-hint">클릭: 자식 펼치기/접기 · 휠: 확대 · 드래그: 이동</div>
+        {mode !== 'ORB' && <div className="graph-hint">클릭: 자식 펼치기/접기 · 휠: 확대 · 드래그: 이동</div>}
       </div>
     </section>
   );

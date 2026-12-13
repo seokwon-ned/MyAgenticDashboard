@@ -6,7 +6,7 @@ function EngineCore() {
   const { provider, setProvider } = useDashboard();
   return (
     <>
-      <span className="widget-badge muted">사내 CLI · 기본 엔진</span>
+      <span className="widget-badge muted">기본 엔진</span>
       <EngineDeck value={provider} onChange={setProvider} />
     </>
   );

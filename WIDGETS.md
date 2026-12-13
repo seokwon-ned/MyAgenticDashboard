@@ -92,3 +92,6 @@ export default defineWidget<S>({
 | `ai-prompt` | 특정 AI 엔진에 고정 프롬프트 실행 |
 | `quick-actions` | 버튼 목록을 설정으로 편집 |
 | `engine-core` | 공용 상태(`provider`) 읽기/쓰기 |
+| `skills` · `routines` · `approvals` | 위젯 간 공유 스토어(`useSkillStore` / `skillActions`, `src/data/skills.ts`) — 한 위젯의 변경이 다른 위젯에 즉시 반영 |
+
+> CSS 클래스는 위젯·컴포넌트 고유 접두사를 쓰세요 (예: `.sk-*`, `.core-orb-*`). 일반 이름(`.orb` 등)은 다른 컴포넌트와 충돌할 수 있습니다.

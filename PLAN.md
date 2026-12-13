@@ -1,6 +1,6 @@
 # SecondBrain — 사내용 Agentic OS 대시보드 계획서
 
-> 최종 수정: 2026-12-12 · 상태: **M1(UI) 완료, M2(백엔드) 착수 전**
+> 최종 수정: 2026-12-13 · 상태: **M1(UI) 완료 + M1.5(Core Orb · Skill Backbone) 완료, M2(백엔드) 착수 전**
 
 ---
 
@@ -33,7 +33,7 @@
 | 의도 인터페이스 | 자연어·음성으로 한 곳에서 명령 | 하단 커맨드 바, ⌘K, `@엔진` 지정 | UI ✅ / 실행 M3 |
 | 에이전트 커널 | 의도 해석 → 작업 분해 → 에이전트 배정 | Auto 라우터, 작업(Task) 생성 | 목업 → M3·M5 |
 | 도구 레이어 (MCP) | 메일·캘린더·파일·GitHub 표준 연결 | Connectors 위젯 | 목업 → M6 |
-| 스킬 | 조합 가능한 능력 단위 | Skills 위젯, AI Prompt 위젯 | UI ✅ / 실행 M3 |
+| 스킬 | 조합 가능한 능력 단위, Task→Skill→Automation 승격 | Skills 위젯, AI Prompt 위젯 | UI ✅ / 실행 M3 |
 | 메모리 | 대화·장기 기억·지식 그래프 | 중앙 그래프 뷰 | UI ✅ / DB M2·M7 |
 | 스케줄러 | 예약·트리거 작업 | Routines 위젯 | 목업 → M7 |
 | 거버넌스 | 권한·승인·감사 로그 | Approvals 위젯, LOGS 탭 | 목업 → M4·M6 |
@@ -45,14 +45,35 @@
 
 | 영역 | 구현 내용 | 주요 파일 |
 |---|---|---|
-| 레이아웃 | 3단 HUD 레이아웃, 반응형(1000px 이하 1열) | `src/App.tsx`, `src/styles.css` |
-| 중앙 그래프 | 2D/3D 전환, 클릭 시 자식 펼치기/접기, 카테고리 필터, 검색, 활성 에이전트 흐름 효과 | `src/components/GraphView.tsx` |
+| 레이아웃 | 3단 HUD 레이아웃, 반응형(701~1000px 3단 유지·사이드 220px, 700px 이하 1열) | `src/App.tsx`, `src/styles.css` |
+| Core Orb (기본 뷰) | 실제 그래프 노드를 구면 계층(core→hub→child→leaf)에 배치, 상태(Idle/Listening/Working/Speaking/Error)별 모션, hover·클릭·검색 연동 | `src/components/CoreOrb.tsx` |
+| 중앙 그래프 | ORB/2D/3D 전환, 클릭 시 자식 펼치기/접기, 카테고리 필터, 검색, 활성 에이전트 흐름 효과 | `src/components/GraphView.tsx` |
 | 작업 보드 | TASKS 탭 칸반 (4단계, 의존·차단 표시, 진행률, 드래그 이동) | `src/components/TaskBoard.tsx`, `src/data/tasks.ts` |
 | AI 엔진 선택 | Engine Core 덱, 커맨드 바 칩, ⌘1~4, `@claude/@codex/@gemini`, Auto 라우팅(키워드 규칙) | `src/components/Engines.tsx`, `src/data/providers.ts` |
 | 위젯 플러그인 | 자동 등록, 헤더 드래그로 위치 이동, 편집 모드(추가·제거·설정), 위젯별 에러 격리 | `src/dashboard/*`, `src/widgets/*` (13종) |
 | 테마 | 10종 (라이트 7, 다크 3 — Deep Space 별 배경 포함), 선택 저장 | `src/themes.ts`, `src/components/ThemePicker.tsx` |
+| Skill Backbone | skill 데이터 모델(도메인·단계·트리거·커넥터·연속 성공), 승격 규칙, Skills/Routines/Approvals 공유 스토어, 그래프에 skill→tool 링크 | `src/data/skills.ts`, `src/widgets/{skills,routines,approvals}` |
 
 **한계 (M2부터 해결)**: 모든 데이터가 목업, 저장은 브라우저(localStorage), AI 실제 실행 없음, 로그인 없음.
+skill 승격 상태는 메모리 스토어라 새로고침 시 초기화되고, 그래프는 로드 시 1회 생성되어 승격이 즉시 반영되지 않음. Orb 상태는 Auto 데모 순환(실제 에이전트 상태 미연동).
+
+### 2-1. Skill Backbone (2026-12-13)
+
+Domain → **Task**(손으로) → **Skill**(한 번 적어 둠) → **Automation**(스스로 실행)
+
+| 규칙 | 구현 |
+|---|---|
+| 손으로 두 번 했으면 skill로 | `task` 단계 streak ≥ 2 → "→ Skill로" 버튼 |
+| 5회 연속 성공하면 자동화 | `skill` 단계 streak ≥ 5 → "→ 자동화" 버튼, Routines에 표시 |
+| 발송·결제·게시는 수동 유지 | `sensitive` skill은 승격 불가, 실행 시 Approvals 대기열로 |
+
+트리거: ⏰ 일정 · ⚡ 이벤트 · 👆 수동. 데이터 모델은 M2에서 `skills` 테이블로 이전 (5장).
+
+### 2-2. 중앙 시각화: Core Orb + 그래프 하이브리드
+
+- **Orb(기본)**: 평소에는 상태, 들여다볼 때는 구조 — 노드 클릭 시 노드 카드, 2D/3D 탭으로 상세 탐색
+- **대규모 그래프 성능 전략** (적용됨): force 시뮬레이션 없이 계층 기반 O(n) 1회 배치 · LOD(상위 3단계만 상호작용·라벨, leaf는 점, 4,000개 초과 시 샘플링) · 카테고리별 링크 일괄 그리기 · 탭 숨김/일시정지 시 렌더 중단
+- **추가 단계** (데이터 증가 시): 서버 지연 로딩(`/api/graph?root=&depth=`) · 서버 측 클러스터 집계 · Web Worker 레이아웃 · WebGL 렌더링 · 좌표 사전 계산 저장
 
 ---
 
@@ -133,7 +154,8 @@ class Engine(Protocol):
 | `runs` | id, task_id, engine, prompt, status, started_at, ended_at, exit_code, tokens, cost | AI 실행 1건 |
 | `run_events` | run_id, seq, ts, kind(stdout/stderr/status), data | 스트리밍 로그 (재생용) |
 | `approvals` | id, run_id, action, requested_by, decided_by, decision, decided_at | 승인 대기·이력 |
-| `routines` | id, name, cron, prompt, engine, enabled, last_run_at | 예약 작업 |
+| `skills` | id(slash명), domain, task, flow, stage(task/skill/automation), trigger_kind, trigger_spec, connectors[], streak, sensitive | Skill Backbone |
+| `routines` | id, name, cron, prompt, engine, enabled, last_run_at, skill_id | 예약 작업 (automation 단계 skill) |
 | `audit_logs` | id, ts, user_id, action, target, detail(JSON) | 감사 로그 (삭제 불가) |
 
 마이그레이션: Alembic · ORM: SQLAlchemy 2.x (async)
@@ -201,6 +223,7 @@ class Engine(Protocol):
 | # | 이름 | 산출물 | 완료 기준 | 기간 |
 |---|---|---|---|---|
 | ✅ M1 | UI 골격 | 레이아웃, 그래프, 칸반, 엔진 선택, 위젯 플러그인, 테마 10종 | 목업으로 전 화면 동작 | 완료 |
+| ✅ M1.5 | 시각화·스킬 | Core Orb 하이브리드 뷰, Skill Backbone(승격·승인 연동) | 목업으로 승격·승인 흐름 동작 | 완료 |
 | M2 | 백엔드 기반 | `backend/` FastAPI, DB 스키마·마이그레이션, 레이아웃·그래프·작업 API, docker-compose | 새로고침해도 배치·작업이 유지되고, 그래프·칸반이 DB 데이터로 표시 | 1~1.5주 |
 | M3 | 엔진 실행 | 엔진 어댑터 3종, `/api/commands`, WebSocket 스트리밍, 취소·타임아웃 | 커맨드 바에서 3개 엔진 각각 실제 실행·스트리밍·취소 성공 | 1.5~2주 |
 | M4 | 거버넌스 | SSO 로그인, RBAC, 승인 정책·Approvals 실연동, 감사 로그, LOGS 탭 | 위험 작업이 승인 전 실행되지 않고, 모든 실행이 감사 로그에 남음 | 1.5주 |
@@ -241,7 +264,7 @@ class Engine(Protocol):
 | CLI 인증 방식이 서버 실행에 부적합 | M3 지연 | M2 기간 중 사내 담당자와 인증·라이선스 방식 사전 확인 |
 | 사내 보안 정책상 AI에 보낼 수 있는 데이터 제한 | 기능 축소 | 데이터 분류 기준 확인, 민감정보 마스킹, 엔진별 허용 범위 설정 |
 | AI의 위험 작업 오실행 | 사고 | 승인 정책 기본값 "엄격", 격리 디렉터리, 감사 로그 |
-| 그래프 노드 증가 시 성능 저하 | 화면 끊김 | 지연 로딩(root·depth), 서버 측 집계, 접힘 기본값 |
+| 그래프 노드 증가 시 성능 저하 | 화면 끊김 | Orb LOD·샘플링(적용), 지연 로딩(root·depth), 서버 측 클러스터 집계, WebGL 전환 |
 | 1인 개발 일정 지연 | 출시 지연 | M2~M4를 최소 기능으로 먼저 실사용, 이후 확장 |
 
 ---
@@ -253,6 +276,10 @@ class Engine(Protocol):
 - AI 엔진: 사내 허용 CLI 3종 (Claude, ChatGPT·Codex, Gemini), 화면에서 엔진 지정 가능
 - 모든 보드는 위젯 플러그인, 드래그로 위치 편집
 - 테마 다중 선택 (기본 Arctic Aurora, 우주 테마 Deep Space 포함)
+
+### 확정 (2026-12-13)
+- 중앙 기본 뷰는 Core Orb (실제 그래프 노드 기반), 좌우 현황 보드 3단 배치 유지
+- Skill Backbone 3단계 승격 규칙 채택, 발송·결제·게시 skill은 항상 승인 필요
 
 ### 결정 필요
 | 질문 | 선택지 | 필요 시점 |

@@ -2,7 +2,8 @@
 
 사내용 **Agentic OS 대시보드** — 한 화면에서 AI 에이전트(Claude · ChatGPT/Codex · Gemini)에게 지시하고, 진행 상황을 보고, 승인합니다.
 
-- 중앙: 지식 그래프(2D/3D, 자식 노드 펼치기) / TASKS 칸반 보드
+- 중앙: **Core Orb**(실제 그래프 노드를 회전하는 구에 배치, 상태 표시) / 지식 그래프 2D·3D / TASKS 칸반 보드
+- Skill Backbone: Task → Skill → Automation 승격 (Skills · Routines · Approvals 위젯 연동)
 - 좌·우: 위젯 플러그인 보드 (드래그로 위치 이동, 편집 모드에서 추가·제거·설정)
 - 하단: 커맨드 바 — 엔진 지정(⌘1~4, `@claude` `@codex` `@gemini`), ⌘K
 - 테마 10종 (라이트 7 · 다크 3, Deep Space 포함)
@@ -27,9 +28,9 @@ npm run build
 ```
 src/
   App.tsx              레이아웃 · 상태(테마, 엔진, 위젯 배치)
-  components/          그래프, 칸반, 엔진 선택, 테마 선택, 브레인 로고
+  components/          Core Orb, 그래프, 칸반, 엔진 선택, 테마 선택, 브레인 로고
   dashboard/           위젯 플러그인 규약 · 자동 등록 · 배치 편집
   widgets/<id>/        위젯 플러그인 (폴더 하나 = 보드 하나)
-  data/                목업 데이터 · AI 엔진 정의 · 작업 데이터
+  data/                목업 데이터 · AI 엔진 정의 · 작업 데이터 · skill 모델/공유 스토어(skills.ts)
   themes.ts            테마 정의
 ```
